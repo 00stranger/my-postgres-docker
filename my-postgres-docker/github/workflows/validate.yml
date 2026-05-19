@@ -1,0 +1,42 @@
+name: Validate Docker Compose
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Create .env for CI
+        run: |
+          echo "POSTGRES_DB=shopdb" >> .env
+          echo "POSTGRES_USER=admin" >> .env
+          echo "POSTGRES_PASSWORD=secret123" >> .env
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose config
+
+      - name: Start services
+        run: docker compose up -d
+
+      - name: Wait for Postgres to be ready
+        run: |
+          for i in {1..10}; do
+            docker compose exec -T db pg_isready -U admin && break
+            echo "Waiting for postgres... ($i)"
+            sleep 3
+          done
+
+      - name: Run a test query
+        run: |
+          docker compose exec -T db psql -U admin -d shopdb -c "SELECT COUNT(*) FROM customers;"
+
+      - name: Tear down
+        run: docker compose down -v

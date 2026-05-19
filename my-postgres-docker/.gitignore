@@ -1,0 +1,9 @@
+# Never commit real credentials
+.env
+
+# Docker volumes (local only)
+postgres_data/
+
+# OS clutter
+.DS_Store
+Thumbs.db
